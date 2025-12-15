@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Saham Calculation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Font & Chart -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+         :root {
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #222;
+            --border: #ddd;
+            --primary: #1976d2;
+            --danger: #f44336;
+            --success: #4caf50;
+        }
+        
+        .dark {
+            --bg: #1e1e1e;
+            --card: #2a2a2a;
+            --text: #f5f5f5;
+            --border: #444;
+            --primary: #64b5f6;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: 0.3s;
+        }
+        
+        .layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            background: var(--card);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+        }
+        
+        .sidebar h2 {
+            margin: 0 0 4px;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        
+        .sidebar small {
+            opacity: 0.8;
+        }
+        
+        .menu {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .menu-item {
+            text-align: left;
+            padding: 9px 10px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .menu-item.active {
+            background: rgba(25, 118, 210, 0.12);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .btn-primary,
+        .btn-outline,
+        .btn-small {
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            width: 100%;
+            padding: 10px;
+            background: var(--primary);
+            color: #fff;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .btn-outline {
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        
+        .btn-small {
+            padding: 5px 9px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 12px;
+            margin-right: 6px;
+        }
+        
+        .btn-small-danger {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+        
+        .content {
+            padding: 20px;
+        }
+        
+        h1 {
+            margin-top: 0;
+            margin-bottom: 6px;
+        }
+        
+        .subtitle {
+            margin-top: 0;
+            margin-bottom: 18px;
+            opacity: 0.8;
+            font-size: 14px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+        
+        .card {
+            background: var(--card);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            padding: 16px 18px;
+        }
+        
+        .card h3 {
+            margin: 0 0 10px;
+            font-size: 16px;
+        }
+        
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 8px 10px;
+            margin-top: 4px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        
+        th,
+        td {
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+            text-align: right;
+        }
+        
+        th:first-child,
+        td:first-child {
+            text-align: left;
+        }
+        
+        th {
+            background: rgba(0, 0, 0, 0.02);
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .summary-item {
+            margin-bottom: 8px;
+        }
+        
+        .summary-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .summary-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        
+        .text-profit {
+            color: var(--success);
+            font-weight: 600;
+        }
+        
+        .text-loss {
+            color: var(--danger);
+            font-weight: 600;
+        }
+        
+        canvas {
+            background: var(--card);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            padding: 10px;
+        }
+        
+        .tab {
+            display: none;
+        }
+        
+        .tab.active {
+            display: block;
+        }
+        
+        @media (max-width: 800px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <h2>Saham Calculation</h2>
+            <small>Dashboard Portfolio & Analisis</small>
+
+            <nav class="menu">
+                <button class="menu-item active" onclick="openTab('portfolio', this)">📊 Portfolio</button>
+                <button class="menu-item" onclick="openTab('add', this)">➕ Tambah Saham</button>
+                <button class="menu-item" onclick="openTab('chart', this)">📈 Grafik</button>
+                <button class="menu-item" onclick="openTab('history', this)">🕒 Riwayat</button>
+                <button class="menu-item" onclick="openTab('settings', this)">⚙️ Pengaturan</button>
+            </nav>
+
+            <hr style="margin:14px 0; border:none; border-top:1px solid var(--border);">
+
+            <button class="btn-primary" onclick="toggleDark()">🌙 Dark Mode</button>
+            <button class="btn-outline" onclick="clearAll()">🗑 Reset Data</button>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="content">
+
+            <!-- TAB: PORTFOLIO -->
+            <section id="portfolio" class="tab active">
+                <h1>Saham Calculation</h1>
+                <p class="subtitle">Pantau portfolio, nilai sekarang, dan profit/loss dalam satu dashboard.</p>
+
+                <div class="grid">
+                    <div class="card">
+                        <h3>Ringkasan Portfolio</h3>
+                        <div class="summary-item">
+                            <div class="summary-label">Total Modal</div>
+                            <div class="summary-value" id="sumCapital">Rp 0</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Nilai Sekarang</div>
+                            <div class="summary-value" id="sumCurrent">Rp 0</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Total Profit / Loss</div>
+                            <div class="summary-value" id="sumPL">Rp 0 (0%)</div>
+                        </div>
+                        <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+                        <div class="summary-item">
+                            <div class="summary-label">Saham Terbanyak</div>
+                            <div id="topStock">-</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Jumlah Saham</div>
+                            <div id="stockCount">0</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Aksi Cepat</h3>
+                        <button class="btn-small" onclick="simulateAll()">Simulasi Harga Random</button>
+                        <button class="btn-small" onclick="simulateHistory()">Generate Grafik Portfolio</button>
+                        <button class="btn-small" onclick="exportJSON()">Export JSON</button>
+                        <div style="margin-top:10px;">
+                            <input type="file" id="importFile" onchange="importJSON()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top:20px;">
+                    <h3>Daftar Saham</h3>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th onclick="sortTable('code')">Kode ⬍</th>
+                                    <th onclick="sortTable('avgBuy')">Avg Buy ⬍</th>
+                                    <th onclick="sortTable('lot')">Lot ⬍</th>
+                                    <th onclick="sortTable('capital')">Modal ⬍</th>
+                                    <th onclick="sortTable('currentPrice')">Harga Sekarang ⬍</th>
+                                    <th onclick="sortTable('currentValue')">Nilai Sekarang ⬍</th>
+                                    <th onclick="sortTable('pl')">P/L ⬍</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top:20px;">
+                    <h3>Grafik Nilai Portfolio</h3>
+                    <canvas id="portfolioChart" height="100"></canvas>
+                </div>
+            </section>
+
+            <!-- TAB: ADD STOCK -->
+            <section id="add" class="tab">
+                <h1>Tambah / Update Saham</h1>
+                <p class="subtitle">Tambahkan saham baru atau akumulasi di saham yang sudah ada.</p>
+
+                <div class="card">
+                    <label>Kode Saham</label>
+                    <input id="code" placeholder="Contoh: BBCA">
+
+                    <label>Harga Beli (per lembar)</label>
+                    <input id="buyPrice" type="number" placeholder="contoh: 9000">
+
+                    <label>Jumlah Lot</label>
+                    <input id="lot" type="number" placeholder="contoh: 2">
+
+                    <label>Fee Beli (%)</label>
+                    <input id="buyFee" type="number" value="0.15">
+
+                    <label>Harga Sekarang (opsional)</label>
+                    <input id="currentPrice" type="number" placeholder="isi jika mau hitung P/L langsung">
+
+                    <button class="btn-primary" onclick="addOrUpdateStock()">Simpan / Update Saham</button>
+                </div>
+            </section>
+
+            <!-- TAB: CHART -->
+            <section id="chart" class="tab">
+                <h1>Grafik Harga Saham</h1>
+                <p class="subtitle">Buat grafik dari input manual, auto-generate, atau file CSV.</p>
+
+                <div class="grid">
+                    <div class="card">
+                        <h3>Input Manual</h3>
+                        <label>Data harga (pisahkan dengan koma)</label>
+                        <input id="manualData" placeholder="100,102,105,103">
+                        <button class="btn-primary" onclick="manualChart()">Tampilkan Grafik</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>Auto Generate</h3>
+                        <p style="font-size:13px;opacity:0.8;margin-top:0;">Simulasi 30 hari pergerakan harga.</p>
+                        <button class="btn-primary" onclick="autoChart()">Generate 30 Hari</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>Import CSV</h3>
+                        <p style="font-size:13px;opacity:0.8;margin-top:0;">Format: tanggal,harga</p>
+                        <input type="file" id="csvFile" accept=".csv">
+                        <button class="btn-primary" onclick="csvChart()">Tampilkan Grafik</button>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top:20px;">
+                    <canvas id="chartCanvas" height="100"></canvas>
+                </div>
+            </section>
+
+            <!-- TAB: HISTORY (placeholder) -->
+            <section id="history" class="tab">
+                <h1>Riwayat Portfolio</h1>
+                <p class="subtitle">Tempat untuk menyimpan riwayat harian portfolio (bisa dikembangkan lagi).</p>
+                <div class="card">
+                    <p>Belum ada fitur riwayat. Kalau kamu mau, nanti kita bisa tambah pencatatan harian di sini.</p>
+                </div>
+            </section>
+
+            <!-- TAB: SETTINGS -->
+            <section id="settings" class="tab">
+                <h1>Pengaturan</h1>
+                <p class="subtitle">Atur tampilan dan reset data aplikasi.</p>
+
+                <div class="card">
+                    <button class="btn-primary" onclick="toggleDark()">Toggle Dark Mode</button>
+                    <button class="btn-outline" onclick="clearAll()">Reset Semua Data</button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // ======== STATE GLOBAL ========
+        let stocks = []; // {code, avgBuy, lot, capital, currentPrice, currentValue, pl, plPct}
+        let sortState = {
+            key: null,
+            asc: true
+        };
+        let portfolioChart;
+        let priceChart;
+
+        // ======== DARK MODE ========
+        function toggleDark() {
+            document.body.classList.toggle('dark');
+            localStorage.setItem('darkMode', document.body.classList.contains('dark'));
+        }
+        (function initDark() {
+            if (localStorage.getItem('darkMode') === 'true') {
+                document.body.classList.add('dark');
+            }
+        })();
+
+        // ======== TAB NAVIGATION ========
+        function openTab(id, btn) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+
+            if (btn) {
+                document.querySelectorAll('.menu-item').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+        }
+
+        // ======== HELPER & STORAGE ========
+        function formatRupiah(num) {
+            if (isNaN(num)) return '-';
+            return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        function saveState() {
+            localStorage.setItem('stocks', JSON.stringify(stocks));
+        }
+
+        function loadState() {
+            const data = localStorage.getItem('stocks');
+            if (data) {
+                stocks = JSON.parse(data);
+                recalcAll();
+            }
+        }
+
+        function clearAll() {
+            if (!confirm('Reset semua data portfolio?')) return;
+            stocks = [];
+            saveState();
+            recalcAll();
+        }
+
+        function findStockIndex(code) {
+            return stocks.findIndex(s => s.code.toUpperCase() === code.toUpperCase());
+        }
+
+        // ======== ADD / UPDATE SAHAM ========
+        function addOrUpdateStock() {
+            const code = document.getElementById('code').value.trim().toUpperCase();
+            const buyPrice = +document.getElementById('buyPrice').value;
+            const lot = +document.getElementById('lot').value;
+            const buyFee = +document.getElementById('buyFee').value || 0;
+            const currentPriceInput = +document.getElementById('currentPrice').value || 0;
+
+            if (!code || !buyPrice || !lot) {
+                alert('Kode, harga beli, dan lot wajib diisi.');
+                return;
+            }
+
+            const lembarBaru = lot * 100;
+            const totalBaru = buyPrice * lembarBaru;
+            const feeBaru = totalBaru * (buyFee / 100);
+            const capitalBaru = totalBaru + feeBaru;
+            const avgBuyBaru = capitalBaru / lembarBaru;
+
+            const idx = findStockIndex(code);
+            if (idx === -1) {
+                stocks.push({
+                    code,
+                    avgBuy: avgBuyBaru,
+                    lot,
+                    capital: capitalBaru,
+                    currentPrice: currentPriceInput || avgBuyBaru,
+                    currentValue: 0,
+                    pl: 0,
+                    plPct: 0
+                });
+            } else {
+                const s = stocks[idx];
+                const lembarLama = s.lot * 100;
+                const lembarTotal = lembarLama + lembarBaru;
+                const capitalTotal = s.capital + capitalBaru;
+                const avgBuyTotal = capitalTotal / lembarTotal;
+                s.avgBuy = avgBuyTotal;
+                s.lot = s.lot + lot;
+                s.capital = capitalTotal;
+                if (currentPriceInput) s.currentPrice = currentPriceInput;
+            }
+
+            recalcAll();
+            saveState();
+            clearInputForm();
+            openTab('portfolio', document.querySelector('.menu-item'));
+        }
+
+        function clearInputForm() {
+            document.getElementById('code').value = '';
+            document.getElementById('buyPrice').value = '';
+            document.getElementById('lot').value = '';
+            document.getElementById('currentPrice').value = '';
+        }
+
+        // ======== RECALC & RENDER ========
+        function recalcAll() {
+            stocks.forEach(s => {
+                const lembar = s.lot * 100;
+                s.currentValue = (s.currentPrice || s.avgBuy) * lembar;
+                s.pl = s.currentValue - s.capital;
+                s.plPct = s.capital ? (s.pl / s.capital) * 100 : 0;
+            });
+            renderTable();
+            renderSummary();
+        }
+
+        function renderSummary() {
+            let totalCapital = 0;
+            let totalCurrent = 0;
+            let topLot = 0;
+            let topCode = '-';
+
+            stocks.forEach(s => {
+                totalCapital += s.capital;
+                totalCurrent += s.currentValue;
+                if (s.lot > topLot) {
+                    topLot = s.lot;
+                    topCode = `${s.code} (${s.lot} lot)`;
+                }
+            });
+
+            const pl = totalCurrent - totalCapital;
+            const plPct = totalCapital ? (pl / totalCapital) * 100 : 0;
+
+            document.getElementById('sumCapital').textContent = formatRupiah(totalCapital);
+            document.getElementById('sumCurrent').textContent = formatRupiah(totalCurrent);
+            document.getElementById('sumPL').textContent = `${formatRupiah(pl)} (${plPct.toFixed(2)}%)`;
+            document.getElementById('topStock').textContent = topCode;
+            document.getElementById('stockCount').textContent = stocks.length;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('stockTable');
+            tbody.innerHTML = '';
+
+            stocks.forEach((s, i) => {
+                const tr = document.createElement('tr');
+
+                const tdCode = document.createElement('td');
+                tdCode.textContent = s.code;
+                tr.appendChild(tdCode);
+
+                const tdAvg = document.createElement('td');
+                tdAvg.textContent = formatRupiah(s.avgBuy);
+                tr.appendChild(tdAvg);
+
+                const tdLot = document.createElement('td');
+                tdLot.textContent = s.lot;
+                tr.appendChild(tdLot);
+
+                const tdCapital = document.createElement('td');
+                tdCapital.textContent = formatRupiah(s.capital);
+                tr.appendChild(tdCapital);
+
+                const tdCurrentPrice = document.createElement('td');
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.value = s.currentPrice || '';
+                input.style.width = '90px';
+                input.onchange = e => updateCurrentPrice(i, +e.target.value);
+                tdCurrentPrice.appendChild(input);
+                tr.appendChild(tdCurrentPrice);
+
+                const tdCurrentValue = document.createElement('td');
+                tdCurrentValue.textContent = formatRupiah(s.currentValue);
+                tr.appendChild(tdCurrentValue);
+
+                const tdPL = document.createElement('td');
+                const spanPL = document.createElement('span');
+                spanPL.textContent = `${formatRupiah(s.pl)} (${s.plPct.toFixed(2)}%)`;
+                spanPL.className = s.pl >= 0 ? 'text-profit' : 'text-loss';
+                tdPL.appendChild(spanPL);
+                tr.appendChild(tdPL);
+
+                const tdAct = document.createElement('td');
+                const btnDel = document.createElement('button');
+                btnDel.textContent = 'Hapus';
+                btnDel.className = 'btn-small btn-small-danger';
+                btnDel.onclick = () => deleteStock(i);
+                tdAct.appendChild(btnDel);
+                tr.appendChild(tdAct);
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateCurrentPrice(index, price) {
+            if (!price) return;
+            stocks[index].currentPrice = price;
+            recalcAll();
+            saveState();
+        }
+
+        function deleteStock(index) {
+            if (!confirm('Hapus saham ini dari portfolio?')) return;
+            stocks.splice(index, 1);
+            recalcAll();
+            saveState();
+        }
+
+        // ======== SORTING ========
+        function sortTable(key) {
+            if (sortState.key === key) {
+                sortState.asc = !sortState.asc;
+            } else {
+                sortState.key = key;
+                sortState.asc = true;
+            }
+
+            stocks.sort((a, b) => {
+                let va = a[key],
+                    vb = b[key];
+                if (typeof va === 'string') {
+                    va = va.toUpperCase();
+                    vb = vb.toUpperCase();
+                    if (va < vb) return sortState.asc ? -1 : 1;
+                    if (va > vb) return sortState.asc ? 1 : -1;
+                    return 0;
+                } else {
+                    return sortState.asc ? va - vb : vb - va;
+                }
+            });
+
+            renderTable();
+        }
+
+        // ======== SIMULASI & GRAFIK PORTFOLIO ========
+        function simulateAll() {
+            if (!stocks.length) return;
+            stocks.forEach(s => {
+                const factor = 1 + (Math.random() * 0.1 - 0.05); // -5% s/d +5%
+                s.currentPrice = Math.max(50, s.currentPrice * factor);
+            });
+            recalcAll();
+            saveState();
+        }
+
+        function simulateHistory() {
+            if (!stocks.length) return;
+            let base = stocks.reduce((sum, s) => sum + s.currentValue, 0);
+            if (!base) base = 10000000;
+
+            const points = [];
+            let current = base;
+            for (let i = 0; i < 30; i++) {
+                const factor = 1 + (Math.random() * 0.06 - 0.03);
+                current *= factor;
+                points.push(Math.round(current));
+            }
+
+            renderPortfolioChart(points);
+        }
+
+        function renderPortfolioChart(data) {
+            const ctx = document.getElementById('portfolioChart');
+            if (portfolioChart) portfolioChart.destroy();
+
+            portfolioChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map((_, i) => 'Hari ' + (i + 1)),
+                    datasets: [{
+                        label: 'Nilai Portfolio',
+                        data,
+                        borderColor: '#1976d2',
+                        backgroundColor: 'rgba(25,118,210,0.12)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.25
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: v => 'Rp ' + v.toLocaleString('id-ID')
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ======== GRAFIK HARGA (TAB CHART) ========
+        function renderPriceChart(data) {
+            const ctx = document.getElementById('chartCanvas');
+            if (priceChart) priceChart.destroy();
+
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map((_, i) => i + 1),
+                    datasets: [{
+                        label: 'Harga Saham',
+                        data,
+                        borderColor: '#ef6c00',
+                        backgroundColor: 'rgba(239,108,0,0.12)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.25
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: v => v.toLocaleString('id-ID')
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function manualChart() {
+            const input = document.getElementById('manualData').value;
+            if (!input.trim()) return;
+            const arr = input.split(',')
+                .map(x => +x.trim())
+                .filter(x => !isNaN(x));
+            if (!arr.length) return;
+            renderPriceChart(arr);
+        }
+
+        function autoChart() {
+            const arr = [];
+            let h = 100;
+            for (let i = 0; i < 30; i++) {
+                h += Math.floor(Math.random() * 10 - 5);
+                if (h < 10) h = 10;
+                arr.push(h);
+            }
+            renderPriceChart(arr);
+        }
+
+        function csvChart() {
+            const file = document.getElementById('csvFile').files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const lines = e.target.result.split(/\r?\n/).filter(Boolean);
+                const data = [];
+                for (const line of lines) {
+                    const parts = line.split(',');
+                    if (parts.length >= 2) {
+                        const harga = +parts[1];
+                        if (!isNaN(harga)) data.push(harga);
+                    }
+                }
+                if (data.length) renderPriceChart(data);
+            };
+            reader.readAsText(file);
+        }
+
+        // ======== EXPORT / IMPORT JSON ========
+        function exportJSON() {
+            if (!stocks.length) {
+                alert('Tidak ada data untuk di-export.');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(stocks, null, 2)], {
+                type: 'application/json'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'portfolio-saham.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importJSON() {
+            const fileInput = document.getElementById('importFile');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data)) {
+                        stocks = data;
+                        recalcAll();
+                        saveState();
+                        alert('Import berhasil.');
+                    } else {
+                        alert('Format file tidak sesuai.');
+                    }
+                } catch (err) {
+                    alert('Gagal membaca JSON.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ======== INIT ========
+        loadState();
+    </script>
+
+</body>
+
+</html>
